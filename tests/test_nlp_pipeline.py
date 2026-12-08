@@ -162,21 +162,21 @@ def test_extract_location_filters_language_names():
 
 
 def test_extract_location_city_first_format():
-    # "Lille, 59000" — ordre ville-avant-code-postal (format courant sur les CV FR).
-    # en_core_web_sm classe "Lille" comme PERSON et non GPE/LOC ; seul le regex
+    # "Croix, 59170" — ordre ville-avant-code-postal (format courant sur les CV FR).
+    # en_core_web_sm classe "Croix" comme PERSON et non GPE/LOC ; seul le regex
     # code-postal permet la détection fiable.
-    header = "Kumnito PEN\nMachine Learning Engineer\n06 00 00 00 00 · alex.martin@example.com · Lille, 59000 · github.com/kumnito"
-    assert _extract_location(header, {"locations": []}) == "Lille"
+    header = "Alex Martin\nMachine Learning Engineer\n06 00 00 00 00 · alex.martin@example.com · Croix, 59170 · github.com/alex-martin-demo"
+    assert _extract_location(header, {"locations": []}) == "Croix"
 
 
 def test_extract_location_city_first_returns_postal_code(tmp_path):
     # Vérifie que le code postal est aussi extrait quand le format est ville-avant.
     from src.core.lexicons import POSTAL_CODE_CITY_RE
-    header = "Kumnito PEN · Lille, 59000"
+    header = "Alex Martin · Croix, 59170"
     m = POSTAL_CODE_CITY_RE.search(header)
     assert m is not None
-    assert (m.group(1) or m.group(4)) == "59000"
-    assert (m.group(2) or m.group(3)).strip().title() == "Lille"
+    assert (m.group(1) or m.group(4)) == "59170"
+    assert (m.group(2) or m.group(3)).strip().title() == "Croix"
 
 
 def test_extract_location_filters_soft_skill_words():
@@ -351,7 +351,7 @@ def test_location_extracts_city_from_postal_code(pipeline):
     from src.core.schemas import CVHeader, NormalizedCV
 
     raw = "10 rue de l'Exemple, 59000 Lille\nMachine Learning Engineer"
-    cv = NormalizedCV(raw_text=raw, header=CVHeader(name="Kumnito PEN"))
+    cv = NormalizedCV(raw_text=raw, header=CVHeader(name="Alex Martin"))
     parsed = pipeline.parse_normalized(cv)
     assert parsed.location == "Lille"
     assert parsed.postal_code == "59000"
@@ -362,7 +362,7 @@ def test_location_rejects_street_name(pipeline):
     from src.core.schemas import CVHeader, NormalizedCV
 
     raw = "10 rue de l'Exemple\nMachine Learning Engineer"
-    cv = NormalizedCV(raw_text=raw, header=CVHeader(name="Kumnito PEN"))
+    cv = NormalizedCV(raw_text=raw, header=CVHeader(name="Alex Martin"))
     parsed = pipeline.parse_normalized(cv)
     assert parsed.location != "rue de l'Exemple"
     assert parsed.location != "Exemple"
