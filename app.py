@@ -153,7 +153,7 @@ MAX_FEEDBACK_CALLS_PER_SESSION = 5
 _DEMO_LIMIT_MD = (
     "**Limite de la démo atteinte.** Pour un usage illimité, clonez le projet "
     "et ajoutez votre propre clé API.\n\n"
-    "[Voir le projet sur GitHub](https://github.com/kumnito/ATS-CV-Scorer)"
+    "[Voir le projet sur GitHub](https://github.com/KumnitoPEN/ATS-CV-Scorer)"
 )
 
 # ── Thème « Grille néon » (src/ui/neon_theme.py, neon_theme.css) ─────────────

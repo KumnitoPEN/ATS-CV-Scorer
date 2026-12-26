@@ -18,7 +18,7 @@ short_description: Score your CV, find matching jobs, get AI feedback
 
 [**Essayer la démo**](https://voroman-ats-cv-scorer.hf.space) · projet portfolio, parcours ML Engineer (DataScientest)
 
-![Accueil de l'application, thème « Grille néon »](https://raw.githubusercontent.com/kumnito/ATS-CV-Scorer/main/docs/images/accueil_grille_neon.png)
+![Accueil de l'application, thème « Grille néon »](https://raw.githubusercontent.com/KumnitoPEN/ATS-CV-Scorer/main/docs/images/accueil_grille_neon.png)
 
 | Chiffre clé | Valeur |
 |---|---|
@@ -31,7 +31,7 @@ short_description: Score your CV, find matching jobs, get AI feedback
 
 ## Architecture
 
-![Schéma d'architecture : le CV (PDF) passe par l'extraction (pdfplumber puis OCR), l'analyse du texte, la détection du métier parmi 134 profils et le scoring des critères (onglet « Analyse du CV ») ; en parallèle, un plan d'intitulés part vers Adzuna, France Travail et Jooble, les offres sont classées par score (35 × sémantique + 40 × mots-clés) / 75, avec élargissement aux intitulés équivalents s'il y a moins de 10 correspondances fortes (onglet « Offres d'emploi ») ; à la demande, Claude rédige un conseil, contrôlé par un vérificateur déterministe](https://raw.githubusercontent.com/kumnito/ATS-CV-Scorer/main/docs/images/architecture.svg)
+![Schéma d'architecture : le CV (PDF) passe par l'extraction (pdfplumber puis OCR), l'analyse du texte, la détection du métier parmi 134 profils et le scoring des critères (onglet « Analyse du CV ») ; en parallèle, un plan d'intitulés part vers Adzuna, France Travail et Jooble, les offres sont classées par score (35 × sémantique + 40 × mots-clés) / 75, avec élargissement aux intitulés équivalents s'il y a moins de 10 correspondances fortes (onglet « Offres d'emploi ») ; à la demande, Claude rédige un conseil, contrôlé par un vérificateur déterministe](https://raw.githubusercontent.com/KumnitoPEN/ATS-CV-Scorer/main/docs/images/architecture.svg)
 
 Source du schéma : [`docs/architecture.mmd`](docs/architecture.mmd) (Mermaid), image régénérée par `make diagram`.
 

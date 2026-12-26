@@ -121,7 +121,7 @@ def test_readme_images_are_small_and_linked_by_absolute_url():
     for name in README_IMAGES:
         path = ROOT / name
         assert path.stat().st_size < 200_000, name
-        assert f"https://raw.githubusercontent.com/kumnito/ATS-CV-Scorer/main/{name}" in readme
+        assert f"https://raw.githubusercontent.com/KumnitoPEN/ATS-CV-Scorer/main/{name}" in readme
         if name.endswith(".png"):
             assert path.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
 
