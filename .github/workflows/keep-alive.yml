@@ -2,17 +2,18 @@ name: Keep HF Space Alive
 
 on:
   schedule:
-    # Toutes les 6h — largement sous la limite de 48h d'inactivité HF Spaces
-    - cron: "0 */6 * * *"
+    # Toutes les 6h (UTC), largement sous les 48h de mise en veille du Space.
+    # Minute 17 : GitHub retarde, voire abandonne, les tâches du début d'heure.
+    - cron: "17 */6 * * *"
   workflow_dispatch: {}  # déclenchement manuel depuis l'onglet Actions
 
-permissions:
-  contents: read
+# Aucun jeton nécessaire : ni checkout, ni secret, ni action tierce.
+permissions: {}
 
 jobs:
   ping-space:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Ping HF Space
         id: ping
@@ -24,23 +25,26 @@ jobs:
           # chaque retry, et ftruncate(/dev/null) échoue → exit 23.
           TMPFILE=$(mktemp)
           trap 'rm -f "$TMPFILE"' EXIT
-          echo "Pinging $URL ..."
-          # Le shell Actions tourne en `bash -e` : sans `||`, un échec de curl
-          # arrêterait le step avant le log.
-          CURL_EXIT=0
-          HTTP_CODE=$(curl -sS -o "$TMPFILE" -w "%{http_code}" \
-            --max-time 60 \
-            --retry 3 \
-            --retry-delay 10 \
-            --retry-all-errors \
-            "$URL") || CURL_EXIT=$?
-          echo "HTTP status: $HTTP_CODE (curl exit: $CURL_EXIT)"
-          if [ "$CURL_EXIT" -eq 0 ] && [ "$HTTP_CODE" -ge 200 ] && [ "$HTTP_CODE" -lt 400 ]; then
-            echo "status=success" >> "$GITHUB_OUTPUT"
-          else
-            echo "status=failure" >> "$GITHUB_OUTPUT"
-            exit 1
-          fi
+          # 6 tentatives espacées de 30 s (≈ 9 min au plus) : le réveil d'un
+          # Space endormi (chargement de MiniLM) prend une à deux minutes.
+          # Un 200 ne suffit pas : la page doit être celle de l'application
+          # (configuration Gradio), pas une page d'attente de Hugging Face.
+          for ATTEMPT in 1 2 3 4 5 6; do
+            # Le shell Actions tourne en `bash -e` : sans `||`, un échec de
+            # curl arrêterait le step avant le log.
+            CURL_EXIT=0
+            HTTP_CODE=$(curl -sS -o "$TMPFILE" -w "%{http_code}" \
+              --max-time 60 "$URL") || CURL_EXIT=$?
+            echo "Tentative $ATTEMPT : HTTP $HTTP_CODE (curl exit: $CURL_EXIT)"
+            if [ "$CURL_EXIT" -eq 0 ] && [ "$HTTP_CODE" -ge 200 ] && [ "$HTTP_CODE" -lt 400 ] \
+               && grep -q "window.gradio_config" "$TMPFILE"; then
+              echo "status=success" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            [ "$ATTEMPT" -lt 6 ] && sleep 30
+          done
+          echo "status=failure" >> "$GITHUB_OUTPUT"
+          exit 1
 
       - name: Log result
         if: always()
