@@ -7,6 +7,7 @@ from src.core.pii import identity_free_segments, name_pattern
 
 NAME = "Lucien MARVALDI"
 CROIX = ValidatedLocation(department="59", city="Croix", postal_code="59170", insee_code="59163")
+LILLE = ValidatedLocation(department="59", city="Lille", postal_code="59000", insee_code="59350")
 
 
 def test_city_with_department_in_parentheses():
@@ -16,11 +17,19 @@ def test_city_with_department_in_parentheses():
 
 @pytest.mark.parametrize(
     "text",
-    ["59000 Lille", "10 rue de l'Exemple, 59000 Lille", "Lille, 59000", "Jean Jaurès, 59000"],
+    ["59170 Croix", "Croix, 59170"],
 )
 def test_postal_code_and_city(text):
-    # A street name next to the code: the commune comes from the official list.
     assert find_in_text(text, person_name=NAME) == CROIX
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["10 rue de l'Exemple, 59000 Lille", "Rue de l'Exemple, 59000"],
+)
+def test_postal_code_next_to_a_street(text):
+    # A street name next to the code: the commune comes from the official list.
+    assert find_in_text(text, person_name=NAME) == LILLE
 
 
 def test_city_alone_is_accepted_only_when_unique():
