@@ -263,7 +263,7 @@ Le texte affiché aux utilisateurs avant le dépôt est dans `src/ui/privacy_not
 
 Ce qui reste : le parcours (postes, entreprises, lieux et dates des postes, formations, compétences), base du conseil. **Limite connue** : sur un texte sans ponctuation ni casse (CV `hf_*` du corpus), un nom absent de `header.name` et collé à d'autres mots (« alexdemo ») n'est pas reconnu.
 
-**`job_title` nettoyé à sa création** (`pii.clean_job_title`, dans `NLPPipeline.parse_normalized`) : e-mails, URL, fragments collés (« tonyhirationcom »), jetons à chiffres, nom, et 2 ou 3 mots de tête hors vocabulaire métier suivis d'un mot métier (« tony almeida devops engineer » → « devops engineer »). Le titre nettoyé part vers Haiku, le prompt Sonnet, Adzuna, Jooble et France Travail, et s'affiche dans l'UI ; la cascade de localisation lit toujours le titre brut (code postal collé au titre).
+**`job_title` nettoyé à sa création** (`pii.clean_job_title`, dans `NLPPipeline.parse_normalized`) : e-mails, URL, fragments collés (« samdelvauxcom »), jetons à chiffres, nom, et 2 ou 3 mots de tête hors vocabulaire métier suivis d'un mot métier (« sam delvaux devops engineer » → « devops engineer »). Le titre nettoyé part vers Haiku, le prompt Sonnet, Adzuna, Jooble et France Travail, et s'affiche dans l'UI ; la cascade de localisation lit toujours le titre brut (code postal collé au titre).
 
 **Durées :**
 
@@ -305,14 +305,15 @@ Le Space tourne sur le hardware gratuit `cpu-basic`, mis en veille après **48h
 d'inactivité** — un visiteur tombe alors sur un cold start de plusieurs dizaines de
 secondes. `.github/workflows/keep-alive.yml` le maintient éveillé :
 
-- **`schedule`** : ping HTTP de `https://voroman-ats-cv-scorer.hf.space/` toutes les 6h
+- **`schedule`** : ping HTTP de `https://voroman-ats-cv-scorer.hf.space/` toutes les 6h, à la minute 17
   (4/jour, large marge sous les 48h même si GitHub retarde un cron).
 - **`workflow_dispatch`** : ping manuel depuis l'onglet *Actions*, utile avant une démo.
-- **Aucun secret** : l'URL du Space est publique, le ping n'est pas authentifié.
+- **Aucun secret ni permission** (`permissions: {}`) : l'URL du Space est publique, le ping n'est pas authentifié.
 - La racine `/` est ciblée et non `/health` — cf. l'avertissement de la section API REST.
-- `curl --max-time 60 --retry 3 --retry-all-errors` : couvre le cold start (chargement
-  MiniLM + spaCy + embeddings des 134 profils). `--retry` seul ne rejoue pas les
-  timeouts de connexion, d'où `--retry-all-errors`.
+- **6 tentatives**, espacées de 30 s, de 60 s au plus chacune (`curl --max-time 60`) : couvre
+  le cold start (chargement de MiniLM, de spaCy et des embeddings des 134 profils).
+- **La page est contrôlée** : un code 200 ne suffit pas, la réponse doit contenir la configuration
+  Gradio de l'application, pas une page d'attente de Hugging Face. Sinon, le workflow échoue.
 
 > GitHub désactive automatiquement les workflows `schedule` sur les dépôts publics après
 > **60 jours sans commit**. Si le Space s'endort malgré tout, vérifier d'abord que le
@@ -363,6 +364,8 @@ OCR (niveau 2) requiert : `tesseract-ocr`, `tesseract-ocr-fra`, `poppler-utils`
 ---
 
 ## Données et licences
+
+**Code** : licence MIT ([`LICENSE`](LICENSE)).
 
 **Liste des communes et des départements français** (`src/core/data/communes_fr.tsv`, `src/core/data/departements_fr.tsv`), utilisée pour valider la localisation envoyée aux sites d'offres :
 

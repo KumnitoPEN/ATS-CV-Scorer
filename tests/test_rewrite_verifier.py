@@ -2,8 +2,8 @@
 
 Acceptance cases run on the committed synthetic fixture
 synth_ai_engineer_genai.pdf + ai_engineer_genai_offer.txt
-(tests/fixtures/generate_ai_engineer_cv.py): the 7 suggestions below were
-really produced by the AI feedback on such a CV and must be blocked; faithful
+(tests/fixtures/generate_ai_engineer_cv.py): the 7 suggestions below are
+modelled on those the AI feedback produced and must be blocked; faithful
 rewrites must pass.
 """
 
@@ -106,9 +106,9 @@ BLOCKED = [
     ),
     pytest.param(
         ["396 tests"],
-        "observabilité et industrialisation : 5 conteneurs Docker, sauvegarde planifiée",
-        {C.TRAINING_AS_PRACTICE: {"docker"}, C.NEW_NUMBER: {"5"}, C.NEW_TERM: {"sauvegarde"}},
-        id="2-docker-5-conteneurs",
+        "observabilité et automatisation : 5 services Docker, redémarrage programmé",
+        {C.TRAINING_AS_PRACTICE: {"docker"}, C.NEW_NUMBER: {"5"}, C.NEW_TERM: {"redemarrage"}},
+        id="2-docker-5-services",
     ),
     pytest.param(
         ["Scoring sémantique CV"],
@@ -404,7 +404,7 @@ def test_term_matching(cv_word, word, same):
 
 
 def test_rewrite_dropping_an_offer_keyword_is_blocked(evidence, jd_keywords):
-    """cv_v6 × aiko: "Application IA générative" removed by a reordering."""
+    """An offer keyword ("générative") removed by a reordering."""
     rw = _rewrite(evidence, ["AI Engineer — IA"], "AI Engineer")
     codes = _by_code(verify_rewrite(rw, evidence, jd_keywords))
     assert codes == {ViolationCode.KEYWORD_DROPPED: {"generative"}}

@@ -9,7 +9,7 @@ Cas :
   fixture     tests/fixtures/synth_ai_engineer_genai.pdf + ai_engineer_genai_offer.txt
   corpus      CV du corpus qui ont une offre adaptée (corpus_labels.json),
               avec l'offre France Travail de leur métier (benchmarks/private/offres_fr/)
-  cv_v6       benchmarks/private/cv_v6.pdf + offre_aiko.txt
+  cv_prive    benchmarks/private/cv_prive.pdf + offre_privee.txt
 
 Sorties (jamais committées) : benchmarks/private/results/recette_4c/
   <cas>.md       feedback affiché, brouillons de Claude, violations du 1er tour
@@ -17,7 +17,7 @@ Sorties (jamais committées) : benchmarks/private/results/recette_4c/
 
 Usage :
   .venv/bin/python benchmarks/recette_feedback.py --dry-run   # prompts seuls, 0 appel
-  .venv/bin/python benchmarks/recette_feedback.py [--only cv_v6 fixture] [--repeat 2]
+  .venv/bin/python benchmarks/recette_feedback.py [--only cv_prive fixture] [--repeat 2]
   .venv/bin/python benchmarks/recette_feedback.py --only synth_two --out rgpd_b --dump-requests
       --dump-requests : écrit <cas>_requests.md, le contenu exact de chaque requête
       envoyée à l'API (system + messages), pour contrôler ce qui part vers Claude.
@@ -58,7 +58,10 @@ def cases() -> list[tuple[str, Path, str, str]]:
         if lab.get("offer"):
             offer = json.loads((PRIVATE / "offres_fr" / f"{lab['offer']}.json").read_text(encoding="utf-8"))
             out.append((Path(name).stem, CORPUS / name, offer["description"], offer.get("company") or ""))
-    out.append(("cv_v6", PRIVATE / "cv_v6.pdf", (PRIVATE / "offre_aiko.txt").read_text(encoding="utf-8"), "aiko"))
+    # Company name, excluded from the offer keywords (optional, never committed).
+    company_file = PRIVATE / "offre_privee_entreprise.txt"
+    company = company_file.read_text(encoding="utf-8").strip() if company_file.exists() else ""
+    out.append(("cv_prive", PRIVATE / "cv_prive.pdf", (PRIVATE / "offre_privee.txt").read_text(encoding="utf-8"), company))
     return out
 
 

@@ -105,7 +105,7 @@ class SectorDetector:
         # job_title may contain noise (name, phone, email) extracted from
         # the header area. Build n-gram windows (2–4 words) so that a clean
         # sub-phrase like "devops engineer" can still match an alias even if
-        # the full string is "tony almeida devops engineer 1 333 555 7777…".
+        # the full string is "sam delvaux devops engineer 1 333 555 7777…".
         words = cv.job_title.split()
         candidates = [cv.job_title]
         for n in (2, 3, 4):

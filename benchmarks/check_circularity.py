@@ -2,11 +2,11 @@
 
 Les CV synthétiques (tests/fixtures/generate_fr_cvs.py) ont été écrits par le
 modèle qui avait lu les offres : s'ils reprennent le vocabulaire de leur offre
-adaptée plus qu'un vrai CV ne le fait, le score mots-clés est gonflé et la
+adaptée plus qu'un CV hors corpus ne le fait, le score mots-clés est gonflé et la
 séparation mesurée à l'étape 2 est optimiste.
 
-Référence : le CV réel benchmarks/private/cv_v6.pdf face à son offre réelle
-benchmarks/private/offre_aiko.txt.
+Référence : un CV hors corpus et son offre, non versionnés
+(benchmarks/private/cv_prive.pdf et offre_privee.txt).
 
 Mesures (mots pleins : lettres Unicode, ≥ 3 caractères, minuscules, mots vides
 spaCy FR + EN retirés) :
@@ -48,8 +48,8 @@ OUT_CSV = PRIVATE / "results" / "circularity.csv"
 
 _WORD_RE = re.compile(r"[^\W\d_]{3,}")
 _STOP = {w.lower() for w in FR_STOP | EN_STOP}
-# Sector of the real offer (offre_aiko: data operations role).
-REAL_SECTOR = "Informatique & Digital"
+# Sector of the reference offer (offre_privee.txt).
+REFERENCE_SECTOR = "Informatique & Digital"
 
 
 def content_words(text: str) -> set[str]:
@@ -103,14 +103,14 @@ def main() -> None:
         )
 
     real_others = [
-        w for k, w in offer_words.items() if offers[k]["expected_sector"] != REAL_SECTOR
+        w for k, w in offer_words.items() if offers[k]["expected_sector"] != REFERENCE_SECTOR
     ]
     real = measure(
-        content_words(pdf_text(PRIVATE / "cv_v6.pdf")),
-        content_words((PRIVATE / "offre_aiko.txt").read_text(encoding="utf-8")),
+        content_words(pdf_text(PRIVATE / "cv_prive.pdf")),
+        content_words((PRIVATE / "offre_privee.txt").read_text(encoding="utf-8")),
         real_others,
     )
-    rows.append({"cv": "cv_v6 (réel)", "type": "réel", **real})
+    rows.append({"cv": "cv_prive", "type": "hors corpus", **real})
 
     OUT_CSV.parent.mkdir(parents=True, exist_ok=True)
     with open(OUT_CSV, "w", newline="", encoding="utf-8") as f:

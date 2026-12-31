@@ -8,7 +8,7 @@ Two kinds of input:
 - real PDFs keep their case and punctuation: e-mails, URLs and phone numbers
   are matched by their shape, the name by ``header.name``;
 - some corpus CVs (hf_*) are lower-cased and stripped of punctuation
-  ("tony almeida devops engineer 1 333 555 7777 tonyhirationcom"): e-mails
+  ("sam delvaux devops engineer 1 333 555 7777 samdelvauxcom"): e-mails
   become glued words and the name is unknown. The title cleaning drops the
   leading words that are not job vocabulary; the pseudonymisation drops every
   header line but the title.
@@ -84,7 +84,7 @@ _US_STATE_RE = re.compile(
     + r")\s+\d{5}(?:-\d{4})?\b"
 )
 
-# Lower-cased, punctuation-free e-mails and profiles ("tonyhirationcom",
+# Lower-cased, punctuation-free e-mails and profiles ("samdelvauxcom",
 # "linkedincominalexdemo"); "telecom" is too short to match. Lone "github" or
 # "linkedin" are kept by scrub (skills: "github actions"), dropped from titles.
 _GLUED_DOMAIN_RE = re.compile(
@@ -286,7 +286,7 @@ def clean_job_title(title: Optional[str], name: Optional[str] = None) -> Optiona
 def _drop_leading_unknown_run(text: str) -> str:
     """Drop 2-3 leading words that are not job vocabulary, if a job word follows.
 
-    Catches an unknown name glued to the title ("tony almeida devops engineer",
+    Catches an unknown name glued to the title ("sam delvaux devops engineer",
     "Jean Dupont Data Scientist"). A single unknown word is kept
     ("Conseillère de vente" whatever the vocabulary).
     """

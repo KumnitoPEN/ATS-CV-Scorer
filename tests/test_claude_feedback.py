@@ -609,7 +609,7 @@ class TestPrompt:
 
 class TestSystemFacts:
     def test_off_cv_finding_is_written_by_the_system(self):
-        """Non-regression of cv_v6 × aiko: Claude said LLM was only listed, it is in a project."""
+        """Non-regression: Claude said LLM was only listed, it is in a project."""
         report = _report()
         report.points_a_ameliorer[1] = ImprovementItem(
             type="hors_cv",

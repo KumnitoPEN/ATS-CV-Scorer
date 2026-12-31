@@ -17,16 +17,16 @@ Configurations :
   C  intfloat/multilingual-e5-small, fenêtres + moyenne,
      préfixes "query: " (CV) / "passage: " (offre)
 
-Variantes construites à partir du NormalizedCV extrait de cv_v6 (même
+Variantes construites à partir du NormalizedCV extrait de cv_prive (même
 extraction pdfplumber, seule la zone visée change) :
-  V0    cv_v6 tel quel
-  V1    cv_v6 sans la section PROJETS (modification en fin de CV)  → H1
-  V2    cv_v6 avec l'intitulé « Chargé Exploitation Data » en tête → poids du titre
+  V0    cv_prive tel quel
+  V1    cv_prive sans la section PROJETS (modification en fin de CV)  → H1
+  V2    cv_prive avec l'intitulé « Gestionnaire de Données » en tête → poids du titre
   V3    CV d'un autre métier (corpus benchmark_sectoriel)        → contrôle
-  ORIG  cv_original (référence)
+  ORIG  cv_prive_ancien (référence)
 
-Entrées (jamais committées) : benchmarks/private/{cv_original.pdf, cv_v6.pdf,
-offre_aiko.txt}. Sorties par défaut dans benchmarks/private/results/ (ignoré
+Entrées (jamais committées) : benchmarks/private/{cv_prive_ancien.pdf, cv_prive.pdf,
+offre_privee.txt}. Sorties par défaut dans benchmarks/private/results/ (ignoré
 par git) : CSV + store MLflow `file:` (mlflow-skinny 3.13 n'embarque pas
 SQLAlchemy, donc pas de backend sqlite:).
 
@@ -82,7 +82,7 @@ PRIVATE_DIR = ROOT / "benchmarks" / "private"
 CORPUS_DIR = ROOT / "tests" / "fixtures" / "sample_cvs"
 MINILM_ID = "all-MiniLM-L6-v2"
 E5_ID = "intfloat/multilingual-e5-small"
-V2_TITLE = "Chargé Exploitation Data"
+V2_TITLE = "Gestionnaire de Données"
 V3_CORPUS_CV = "hf_non-tech_health_and_fitness.pdf"
 EXPERIMENT_NAME = "lot2_scoring_measure"
 
@@ -449,19 +449,19 @@ def main() -> None:  # noqa: C901 — linear measurement script
     )
 
     transformer, nlp = CVTransformer(), NLPPipeline()
-    offer = (args.private_dir / "offre_aiko.txt").read_text(encoding="utf-8")
+    offer = (args.private_dir / "offre_privee.txt").read_text(encoding="utf-8")
 
     def load(path: Path):
         return transformer.transform(str(path), allow_vision=False)
 
-    v6 = load(args.private_dir / "cv_v6.pdf")
-    v1_raw, v1_removed = make_variant_without_projects(v6)
+    base_cv = load(args.private_dir / "cv_prive.pdf")
+    v1_raw, v1_removed = make_variant_without_projects(base_cv)
     raw_cvs = {
-        "V0": v6,
+        "V0": base_cv,
         "V1": v1_raw,
-        "V2": make_variant_title(v6, V2_TITLE),
+        "V2": make_variant_title(base_cv, V2_TITLE),
         "V3": load(CORPUS_DIR / V3_CORPUS_CV),
-        "ORIG": load(args.private_dir / "cv_original.pdf"),
+        "ORIG": load(args.private_dir / "cv_prive_ancien.pdf"),
     }
     parsed = {k: nlp.parse_normalized(cv) for k, cv in raw_cvs.items()}
     corpus = {p.name: nlp.parse_normalized(load(p)) for p in sorted(CORPUS_DIR.glob("*.pdf"))}

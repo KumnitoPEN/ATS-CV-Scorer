@@ -2,7 +2,7 @@
 
 Usage: python tests/fixtures/generate_ai_engineer_cv.py
 
-Reproduces the case seen in production (fictitious data, no personal data):
+Typical case for the verifier (fictitious data, no personal data):
 an AI Engineer profile whose MLOps / LLM tooling (Docker, Airflow, MLflow,
 Prometheus, Grafana, Evidently, LangChain, LangGraph) is only cited in a
 training course and in the skills list, with two projects:

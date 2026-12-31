@@ -125,9 +125,9 @@ def test_identity_free_segments(line, expected):
     ("raw", "name", "expected"),
     [
         # hf corpus: lower-cased, no punctuation, name unknown to header.name
-        ("tony almeida devops engineer 1 333 555 7777 tonyhirationcom sf us", "DevOps", "devops engineer sf us"),
+        ("sam delvaux devops engineer 1 333 555 7777 samdelvauxcom sf us", "DevOps", "devops engineer sf us"),
         (
-            "diana dawa data scientist data scientist 4 years broadbased experience",
+            "lea morvan data scientist data scientist 4 years broadbased experience",
             "Data Science",
             "data scientist data scientist years broadbased experience",
         ),

@@ -18,7 +18,7 @@ rejected when its "after" text:
   PLANNED_AS_DONE       presents as done a term the CV only shows on a line
                         that says it is not done yet ("non codée", "prévu");
   KEYWORD_DROPPED       removes an offer keyword that its "before" text holds
-                        (lot 4c-bis: "Application IA générative" dropped);
+                        (lot 4c-bis);
   SELF_CERTIFICATION    calls itself faithful / verified / invention-free.
 
 Free text (findings, actions) is checked for SELF_CERTIFICATION and for

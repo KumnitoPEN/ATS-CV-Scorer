@@ -1,12 +1,13 @@
-# Lot 5 — Élargissement des requêtes d'offres (étape 1 : conception et mesure)
+# Lot 5 — Élargissement des requêtes d'offres
 
-État : étape 1 (conception et mesure) puis **étape 2 implémentée, recette locale faite, non déployée** (2026-12-09).
+Conception et mesure (étape 1), implémentation et recette (étape 2), puis règle fondée sur la
+pertinence (étape 2 bis, règle en vigueur). Décembre 2026.
 Banc de mesure : `benchmarks/measure_query_expansion.py` (prototype de l'expansion inclus,
-appels réels Adzuna + France Travail, Jooble exclue). Sorties brutes non committées.
+appels réels Adzuna + France Travail, Jooble exclue).
 
 ## 1. Constat
 
-Production (3550dc0) : requêtes depuis `target_title` seul, 2 au plus (la seconde vient de
+Avant ce lot : requêtes depuis `target_title` seul, 2 au plus (la seconde vient de
 `JOB_TITLE_SYNONYMS`, 5 entrées, dont « data scientist → ml engineer », un autre métier),
 30 offres par source et par requête. Deux défauts mesurés en plus du vocabulaire :
 
@@ -24,7 +25,7 @@ Module pur `src/services/title_expansion.py` (prototype : `expand_titles` du ban
 2. **Profil de l'intitulé, pas du CV** : premier intitulé encodé (MiniLM, ~10 ms) contre la matrice
    d'alias déjà construite par `SectorDetector` → nouvelle méthode
    `SectorDetector.nearest_profile_by_title(title) -> (profile_id, sim)`. Profil retenu si
-   `sim ≥ 0,60` (à calibrer, §8), sinon **aucun équivalent**. Justification mesurée : comptable et
+   `sim ≥ 0,60` (calibré ensuite à 0,72, étape 2), sinon **aucun équivalent**. Justification mesurée : comptable et
    infirmier sont `non_detecte` par le CV mais à 1,00 par l'intitulé ; cuisinier est détecté
    `chef_partie` par le CV, `cuisinier` par l'intitulé. L'intitulé saisi par l'utilisateur prime.
 3. **Candidats** : `profile.job_title` + `profile.aliases`, dans l'ordre du registre
@@ -43,7 +44,7 @@ Module pur `src/services/title_expansion.py` (prototype : `expand_titles` du ban
 
 Retouche du registre (même lot) : `ml_engineer` place « ingénieur IA » en tête de ses alias
 (apport mesuré le plus fort, +25 en local, §5). Le manque d'un profil « AI Engineer / IA générative »
-reste dans la dette « lot détection ».
+reste une limite connue de la détection.
 
 ## 3. UI
 
@@ -71,14 +72,13 @@ API `/find-jobs` : paramètre optionnel `titles: list[str]` ; absent → expansi
 | France Travail | Non trouvée publiquement ; le code gère déjà le 429. Jeton OAuth2 en cache | 1 à 2 | 1 à 4 |
 | Jooble (désactivée par défaut) | 500 requêtes **au total** par clé selon des tiers (non confirmé par Jooble) | 1 à 2 | **1** : premier intitulé seulement |
 
-**Plafond proposé** : 4 requêtes par recherche → 8 appels au plus (Adzuna + France Travail),
-+1 si Jooble est cochée. À relever dans le compte Adzuna avant le déploiement : si la limite
-journalière est de l'ordre de 250, cela fait ~60 recherches par jour au pire (contre ~125 aujourd'hui).
+**Plafond** : 4 requêtes par recherche → 8 appels au plus (Adzuna + France Travail),
++1 si Jooble est cochée.
+Le quota réel est traité à l'étape 2.
 
-**Latence** : `find_matching_jobs` appelle les requêtes une par une, et l'orchestrateur les
-sources une par une → 8 appels en série. À paralléliser dans le même lot (`ThreadPoolExecutor`
-sur les couples requête × source, 4 fils). Durée réseau non mesurée ici : à journaliser à l'étape 2
-(`job_matcher | providers: N calls in … ms`).
+**Latence** : requêtes et sources étaient appelées une par une, soit 8 appels en série. Elles sont
+désormais parallélisées (`ThreadPoolExecutor` sur les couples requête × source, 4 fils), et la durée
+est journalisée (`job_matcher | providers: N calls in … ms`).
 
 ## 5. Mesures (2026-12-09, appels réels, 30 offres par source et par requête)
 
@@ -136,7 +136,7 @@ cuisinier, infirmier, comptable ; 4/4 pour data analyst (contre 4/8 par mot-clé
 
 Seuls des **intitulés** partent vers les fournisseurs, avec la même localisation : les équivalents
 viennent du registre (pas du CV), l'expansion est locale (MiniLM, aucun appel externe). Une
-étiquette ajoutée à la main est du texte libre, comme le champ actuel. Textes à mettre à jour :
+étiquette ajoutée à la main est du texte libre, comme le champ actuel. Textes concernés :
 
 - `privacy_notice.py`, résumé : « l'intitulé de poste visé » → « les intitulés de poste
   recherchés (celui de votre CV et jusqu'à 3 intitulés équivalents, modifiables avant la
@@ -148,7 +148,7 @@ viennent du registre (pas du CV), l'expansion est locale (MiniLM, aucun appel ex
   du README.
 - Logs : nombre de requêtes et d'offres par requête (rang), **jamais les intitulés**.
 
-## 7. Même déploiement : télémétrie Gradio
+## 7. Télémétrie Gradio
 
 `app.py`, avant `import gradio` (ligne 13) : `os.environ["GRADIO_ANALYTICS_ENABLED"] = "False"`
 (affectation forcée, pas `setdefault` : une variable du Space à `"True"` ne la réactive pas).
@@ -157,21 +157,11 @@ Indispensable avant l'import : `gradio/strings.py:39` lit la variable **à l'imp
 analytics_enabled=False)`. Test : importer `app` dans un sous-processus avec
 `GRADIO_ANALYTICS_ENABLED=True` dans l'environnement, vérifier `"False"` après import.
 
-## 8. Effort (étape 2)
+## 8. Piste
 
-| Tâche | Effort |
-|---|---|
-| `title_expansion.py` (découpage, filtres, langue, plafond) + `nearest_profile_by_title` + tests | 0,5 j |
-| `job_matcher` : paramètre `titles`, retrait de `JOB_TITLE_SYNONYMS`, parallélisation, Jooble 1er intitulé, logs | 0,5 j |
-| UI étiquettes (Dropdown multiselect, CSS, dépôt, liste vide, apport par requête) | 0,5 j |
-| Calibration du seuil 0,60 sur ~50 intitulés (vrais / faux profils) + ordre des alias tech du registre | 0,25 j |
-| `/find-jobs` `titles` ; textes RGPD (encart, onglet, README) ; `GRADIO_ANALYTICS_ENABLED` + test | 0,25 j |
-| Re-mesure (ce banc) + recette UI | 0,25 j |
-| **Total** | **≈ 2,25 j** |
-
-Hors lot, à noter : France Travail par `codeROME` (1 appel, ~100 % d'offres adaptées pour les
+France Travail par `codeROME` (1 appel, ~100 % d'offres adaptées pour les
 métiers non tech mesurés) demande un code ROME par profil (134) ; c'est le meilleur levier de
-précision FT, à traiter avec le lot détection.
+précision FT, à traiter avec la détection du métier.
 
 ---
 
@@ -237,8 +227,8 @@ Avant le lot : voir l'étape 1, §5 (par exemple « Cuisinier, chef de partie »
 ### Lecture
 
 - **L'adaptatif économise 47 % des appels Adzuna** (10 contre 19 sur les 6 cas) sans rien perdre quand l'intitulé est rare (AI Engineer à Lille : élargi des deux côtés) ou quand l'élargissement n'apporte rien (Data Analyst, comptable).
-- **Il perd des correspondances quand l'intitulé sature les 30 offres mais que peu sont bonnes** : AI Engineer France (8 fortes contre 17), infirmier (38 contre 61). La règle compte des offres, pas des correspondances. Piste (non implémentée, décision à prendre) : élargir aussi quand moins de N offres d'une source passent `MATCH_SCORE_MIN` après un premier `score_many` (≈ 0,3 à 0,5 s de plus).
-- **« Français d'abord » coûte sur l'IA** : « ingénieur apprentissage automatique » (+0 à Lille, +13 en France) a pris la place de « Machine Learning Engineer » (+4 et +43 à l'étape 1). Le registre décide de l'ordre : placer « machine learning engineer » avant « ingénieur apprentissage automatique » demanderait une exception à la règle (alias anglais d'usage courant en France), à trancher.
+- **Il perd des correspondances quand l'intitulé sature les 30 offres mais que peu sont bonnes** : AI Engineer France (8 fortes contre 17), infirmier (38 contre 61). La règle compte des offres, pas des correspondances. Piste, retenue à l'étape 2 bis : élargir aussi quand moins de N offres d'une source passent `MATCH_SCORE_MIN` après un premier `score_many` (≈ 0,3 à 0,5 s de plus).
+- **« Français d'abord » coûte sur l'IA** : « ingénieur apprentissage automatique » (+0 à Lille, +13 en France) a pris la place de « Machine Learning Engineer » (+4 et +43 à l'étape 1). Le registre décide de l'ordre : placer « machine learning engineer » avant « ingénieur apprentissage automatique » demanderait une exception à la règle (alias anglais d'usage courant en France) : retenue à l'étape 2 bis.
 - **Durée** : 0,7 à 2,4 s par recherche, réseau compris. L'adaptatif paie un second aller-retour quand il élargit (AI Engineer Lille : 2,1 s contre 0,8 s ; la première recherche ouvre aussi les connexions).
 
 ## Quota Adzuna : recherches possibles par mois

@@ -1,6 +1,6 @@
 """Bullets and symbols of standard PDF fonts (lot 4c-bis).
 
-Real case (cv_v6, generated with ReportLab in Helvetica): "•" was read
+PDF generated with ReportLab in Helvetica: "•" was read
 "(cid:127)" and "→", drawn from the Symbol font, was read "fi". Both showed in
 the "Avant" text of the AI feedback, and polluted the CV text of the score.
 """

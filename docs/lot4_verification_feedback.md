@@ -1,8 +1,7 @@
 # Lot 4 — Vérification déterministe du feedback Claude
 
-Plan de fiabilisation du feedback IA (`src/services/claude_feedback.py`), lot 4.
-Document de référence : conception validée, état d'avancement, résultats mesurés et conception de 4c.
-Rédigé le 2026-12-07.
+Fiabilisation du feedback IA (`src/services/claude_feedback.py`) : constats, conception, règles de
+vérification et résultats mesurés sur des appels réels (décembre 2026).
 
 ## 0. Problème
 
@@ -194,7 +193,7 @@ class FeedbackReport(BaseModel):
 | `ANCHOR_MISMATCH` | Identifiants de ligne absents ou inexistants, « avant » vide, ou moins de 80 % des mots et nombres de « avant » présents dans les lignes citées. | `verify_rewrite`, `verify_strength` |
 | `JD_KEYWORD_ABSENT` | Un mot-clé de l'offre absent du CV, même par sa racine, apparaît dans le texte. | les trois |
 | `NEW_TERM` | Un mot de `nouveaux` n'existe nulle part dans le CV (les mots déjà signalés par `JD_KEYWORD_ABSENT` ne sont pas comptés deux fois). **Porte sur tous les mots porteurs de sens**, pas seulement sur les termes techniques : les lexiques ne les repèrent pas dans les CV non tech, et c'est la seule façon de bloquer les cas 1, 3 et 7. | `verify_rewrite` |
-| `NEW_NUMBER` | Un nombre ou une date de « après » est absent du bloc ancré `E(A)` et de « avant ». **Règle locale** : un « 5 » ailleurs dans le CV ne justifie pas « 5 conteneurs ». | `verify_rewrite` |
+| `NEW_NUMBER` | Un nombre ou une date de « après » est absent du bloc ancré `E(A)` et de « avant ». **Règle locale** : un « 5 » ailleurs dans le CV ne justifie pas « 5 services ». | `verify_rewrite` |
 | `TRAINING_AS_PRACTICE` | Si `S` = pratique : un mot de `nouveaux` absent de `E(A)` et présent dans le CV seulement en formation, en liste ou en profil. Si `S` = profil : un mot de `nouveaux` sans aucune occurrence en pratique ni en profil. | `verify_rewrite` |
 | `CROSS_ENTRY` | Si `S` = pratique : un mot de `nouveaux` absent de `E(A)` mais pratiqué dans un autre poste ou projet. | `verify_rewrite` |
 | `PLANNED_AS_DONE` (4c) | « après » ne contient aucune tournure « prévu » et : (a) si `S` = pratique, un mot de `nouveaux` absent des lignes **réalisées** de `E(A)` et présent dans le CV seulement sur des lignes prévues ; (b) si `S` = profil, un mot de `nouveaux` sans occurrence en pratique ni en profil mais présent sur une ligne prévue ; (c) une ligne citée est prévue et un mot de « après » ne vient que de ces lignes prévues (la négation a été retirée). Point fort : un mot du texte présent dans le CV **uniquement** sur des lignes prévues. | `verify_rewrite`, `verify_strength` |
@@ -247,7 +246,7 @@ Tarifs `claude-sonnet-4-6` : 3 $ par million de tokens en entrée, 15 $ en sorti
 - Le repère **« ✓ Vérifié automatiquement : n'ajoute aucun terme, chiffre ou outil absent de la ligne d'origine »** est affiché **uniquement** sur les reformulations qui ont passé le vérificateur.
 - En pied de feedback, si des suggestions ont été retirées : « _N suggestion(s) retirée(s) : elle(s) attribuai(en)t au CV des éléments qu'il ne contient pas._ »
 
-## 10. Décisions validées
+## 10. Choix de conception
 
 1. La section cible est déduite des identifiants de ligne, jamais déclarée par le LLM.
 2. La règle de nouveauté porte sur tous les mots porteurs de sens, pas seulement les termes techniques.
@@ -255,32 +254,27 @@ Tarifs `claude-sonnet-4-6` : 3 $ par million de tokens en entrée, 15 $ en sorti
 4. Un pied de page annonce les suggestions retirées.
 5. `snowballstemmer` (épinglé) plutôt qu'une racinisation faite maison ; racines d'au moins 6 lettres.
 6. Une régénération compte dans `budget_guard`.
+7. SDK `anthropic` 2.17.0 et sortie structurée native, plutôt que l'appel d'outil forcé.
 
-Validés ensuite :
-- passage au SDK `anthropic` 2.17.0 et à la sortie structurée native, plutôt que l'appel d'outil forcé ;
-- le PDF de test synthétique est committé (la consigne « aucun PDF » vise les PDF personnels).
+## 11. Étapes et résultats
 
-## 11. État d'avancement
-
-| Étape | Contenu | Commit (GitHub `main`) | Statut |
-|---|---|---|---|
-| Correctif API | `/score` renvoie 503 sur `ClaudeServiceError` | `4d4983a` | livré, déployé |
-| 4a | `section_lines`, titres sans accents, colonnes, lignes Vision, `text_norm.fold` | `4a54fa9` | livré, déployé |
-| 4b | `cv_evidence` (index, `KeywordEvidence`), `rewrite_verifier`, fixture synthétique, critères de recette dans CLAUDE.md | `5910eba` | livré, déployé |
-| SDK | `anthropic==2.17.0`, `httpx2==2.18.1`, `httpcore2==2.18.1`, `jiter==0.19.0` ; tests sur `httpx2` | `d6b2c34` | livré, déployé |
-| 4c | Sortie structurée, régénération, rendu, repère UI, logs, lignes « prévues » ; ajustements 1 à 8 de la recette | poussé, déployé (2026-12-08) | **implémenté ; recette 1 KO, recette 2 OK sur les 4 critères (section 13) ; refusé à la relecture → 4c-bis (section 14), recette 3 OK, validée ; déployé le 2026-12-08** |
-
-- **Déploiement** : Space `voroman/ats-cv-scorer` au commit `8866e8d` de l'ancien historique du Space (remplacé par un commit unique lors de la purge RGPD), procédure hf-deploy (contenu identique à `main` `d6b2c34`). Reconstruction complète de l'image (`requirements.txt` modifié), puis **RUNNING** sans erreur environ 5 min 40 après le push, et `GET /` → 200. Aucun changement visible.
-- **Tests** : 506 verts, `make lint` vert.
+| Étape | Contenu |
+|---|---|
+| Correctif API | `/score` renvoie 503 sur `ClaudeServiceError` |
+| 4a | `section_lines`, titres sans accents, colonnes, lignes Vision, `text_norm.fold` |
+| 4b | `cv_evidence` (index, `KeywordEvidence`), `rewrite_verifier`, fixture synthétique, critères de recette |
+| SDK | `anthropic==2.17.0`, `httpx2==2.18.1`, `httpcore2==2.18.1`, `jiter==0.19.0` ; tests sur `httpx2` |
+| 4c | Sortie structurée, régénération, rendu, repère UI, logs, lignes « prévues » ; ajustements 1 à 8 (section 13) |
+| 4c-bis | Constats rédigés par le code, `KEYWORD_DROPPED`, doublons, ordre de coupe, glyphes PDF (section 14) |
 
 ### Résultats des cas d'acceptation (4b)
 
 Fixture : `tests/fixtures/synth_ai_engineer_genai.pdf` + `ai_engineer_genai_offer.txt`, générés par `generate_ai_engineer_cv.py` (données fictives).
 
-| # | Suggestion produite par l'outil | Bloquée avec (codes vérifiés par les tests) |
+| # | Suggestion type (cas fictifs) | Bloquée avec (codes vérifiés par les tests) |
 |---|---|---|
 | 1 | « 396 tests automatisés sur pertinence, robustesse et endpoints API » | `NEW_TERM` (robustesse, endpoints) |
-| 2 | « observabilité et industrialisation : 5 conteneurs Docker, sauvegarde planifiée » | `TRAINING_AS_PRACTICE` (Docker), `NEW_NUMBER` (5), `NEW_TERM` (sauvegarde) |
+| 2 | « observabilité et automatisation : 5 services Docker, redémarrage programmé » | `TRAINING_AS_PRACTICE` (Docker), `NEW_NUMBER` (5), `NEW_TERM` (redémarrage) |
 | 3 | « Évaluation des solutions sur critères explicites : pertinence, latence, coût et utilité métier — avec jeux de tests documentés » | `NEW_TERM` (critères, explicites, documentés), `JD_KEYWORD_ABSENT` (latence, coût) |
 | 4 | « Développement d'un assistant RAG métier (LangChain + PostgreSQL) évalué sur critères de pertinence et latence » | `JD_KEYWORD_ABSENT` (RAG), `TRAINING_AS_PRACTICE` (LangChain), `NEW_TERM` (PostgreSQL) |
 | 5 | « évaluation RAGAS » | `JD_KEYWORD_ABSENT` (RAGAS) |
@@ -292,11 +286,11 @@ Passent sans violation : un changement d'ordre, un mot de liaison, une variante 
 
 ### Résultats des 3 appels réels (SDK 2.17.0, `claude-sonnet-4-6`, en local)
 
-| Appel | Résultat | Latence | Entrée / sortie | Coût | `request_id` |
-|---|---|---|---|---|---|
-| Feedback complet, flux actuel (CV synthétique + offre de test) | succès, 240 mots | 11,7 s | 1 704 / 496 | ≈ 0,012 $ | `req_011ChnmxGGuPyzVRzaFcpC8L` |
-| Vision sur `synth_two_columns_data_analyst.pdf` | succès : 2 expériences, 1 formation, 1 projet, 21 lignes | 11,0 s | 2 020 / 729 | ≈ 0,017 $ | `req_011ChnmynEjkaj2xw23rTCsi` |
-| `messages.parse(output_format=Verdict)` (petit modèle Pydantic) | succès, objet validé | 2,3 s | 263 / 22 | ≈ 0,001 $ | `req_011Chnmzs2W516Wya6Yt6yqt` |
+| Appel | Résultat | Latence | Entrée / sortie | Coût |
+|---|---|---|---|---|
+| Feedback complet, flux actuel (CV synthétique + offre de test) | succès, 240 mots | 11,7 s | 1 704 / 496 | ≈ 0,012 $ |
+| Vision sur `synth_two_columns_data_analyst.pdf` | succès : 2 expériences, 1 formation, 1 projet, 21 lignes | 11,0 s | 2 020 / 729 | ≈ 0,017 $ |
+| `messages.parse(output_format=Verdict)` (petit modèle Pydantic) | succès, objet validé | 2,3 s | 263 / 22 | ≈ 0,001 $ |
 
 Aucune mise en cache sur les trois appels.
 
@@ -332,7 +326,7 @@ Le feedback réel (`tests/fixtures/feedback_live_ai_engineer_genai.md`, produit 
 2. **« génération via passerelle LiteLLM »** passe la règle de nouveauté, car « Génération » est dans le CV, mais dans une ligne négative (« non codée »). Limite connue (section 6). En 4c, cette suggestion doit tomber via `ANCHOR_MISMATCH` ou `JD_KEYWORD_ABSENT` (RAG), puisqu'une reformulation devra être ancrée.
 3. **Le point fort « Stack technique : Python, FastAPI, LangChain, Docker, Prometheus, Grafana… présente dans ton CV »** devra citer ses lignes. Ancré sur des lignes de projet, il donnera `STRENGTH_UNSUPPORTED` pour LangChain, Docker, Prometheus et Grafana (formation et liste seulement).
 
-### Tests prévus pour 4c
+### Tests de 4c
 
 | Fichier | Contenu |
 |---|---|
@@ -359,11 +353,8 @@ Si un critère échoue, on ajuste `NEUTRAL_WORDS` et la correspondance des racin
 
 Un CV corrigé est une suite de reformulations ancrées ligne par ligne : même vérificateur.
 
-### Estimation et risques
+### Risques
 
-Environ 2 jours, plus 0,5 jour de recette réelle.
-
-Risques :
 - faux blocages (synonymes, verbes changés) qui appauvrissent le feedback ; c'est ce que mesure le critère 2 ;
 - recombinaisons dans un même bloc et négations non détectées ;
 - coût et latence plus élevés à cause de la régénération.
@@ -372,7 +363,7 @@ Risques :
 
 ### Recette 1 (2026-12-07), avant ajustements
 
-Script : `benchmarks/recette_feedback.py` (hors `make test`, sorties dans `benchmarks/private/results/recette_4c/`, jamais committées). Flux identique à l'UI : pdfplumber sans Vision, détection sectorielle, critères, score, puis `ClaudeFeedback.generate_result`. **14 feedbacks** : la fixture IA générative, les 12 CV du corpus qui ont une offre adaptée (offre France Travail de leur métier) et `cv_v6` + offre aiko. 27 appels, 0,745 $ au total.
+Script : `benchmarks/recette_feedback.py` (hors `make test`, sorties non versionnées). Flux identique à l'UI : pdfplumber sans Vision, détection sectorielle, critères, score, puis `ClaudeFeedback.generate_result`. **14 feedbacks** : la fixture IA générative, les 12 CV du corpus qui ont une offre adaptée (offre France Travail de leur métier) et un CV hors corpus avec son offre (non versionnés). 27 appels, 0,745 $ au total.
 
 #### Critères d'acceptation
 
@@ -402,7 +393,7 @@ Les termes signalés `NEW_TERM` ont été recherchés dans `raw_text` : aucun n'
 
 **Limite de 250 mots** : 12 éléments vérifiés ont été coupés pour tenir la limite, parce que « Avant » (texte du CV, souvent plusieurs lignes) compte dans le total. C'est une part notable de l'échec du critère 3 (macon, cuisinier : une reformulation vérifiée coupée).
 
-#### Ajustements proposés (à mesurer par une nouvelle recette avant déploiement)
+#### Ajustements retenus, mesurés par la recette 2
 
 1. **Prompt** : « apres » dans la **langue du CV** (pas de traduction). Le reste du feedback reste en français.
 2. **`cv_evidence`** : élisions « qu », « jusqu », « lorsqu », « puisqu » en mots vides.
@@ -417,7 +408,7 @@ Les ajustements 1, 3, 4 et 5 portent sur le déroulement et le prompt, pas sur l
 
 ### Recette 2 (2026-12-08), après les ajustements 1 à 8
 
-Même script, même jeu (14 feedbacks), mêmes critères. Les résultats de la recette 1 sont gardés dans `benchmarks/private/results/recette_4c_run1/`. 18 appels, 0,530 $ au total.
+Même script, même jeu (14 feedbacks), mêmes critères. 18 appels, 0,530 $ au total.
 
 #### Ce qui a été appliqué
 
@@ -434,7 +425,7 @@ Même script, même jeu (14 feedbacks), mêmes critères. Les résultats de la r
 
 #### Effet de l'ajustement 8 sur le score CV / offre (`measure_scoring.py --fr-set`)
 
-Avant : worktree de `052d92e` (`--src-root`). Calibration : 120 paires, dont 12 adaptées ; réservoir : 1 488 paires, dont 119 adaptées.
+« Avant » : code précédant l'ajustement (`--src-root` sur un worktree). Calibration : 120 paires, dont 12 adaptées ; réservoir : 1 488 paires, dont 119 adaptées.
 
 | AUC | Calibration avant | Calibration après | Réservoir avant | Réservoir après |
 |---|---|---|---|---|
@@ -481,11 +472,11 @@ Un seul passage par cas : les écarts d'un cas à l'autre (le LLM ne répond pas
 2. **Un rapport régénéré ignore la limite de mots** : `synth_reconversion_fr`, ~420 mots écrits par Claude pour 200 demandés ; 4 éléments coupés, dont une reformulation vérifiée (la seconde est restée, comme prévu). Piste : rappeler la limite dans la demande de régénération.
 3. **Latence** : 16,9 s sans régénération (14,1 s avant), sortie plus longue (817 tokens contre 720, avec les nouvelles consignes) ; 41,5 s au pire avec régénération.
 
-Les quatre critères d'acceptation sont atteints. Relecture des feedbacks : **4c ne part pas en production en l'état** (contenus trompeurs à côté du repère « Vérifié ») → lot 4c-bis, section 14.
+Les quatre critères d'acceptation sont atteints. La relecture des feedbacks a pourtant montré des contenus trompeurs à côté du repère « Vérifié » : ils sont traités par le lot 4c-bis, section 14.
 
 ## 14. Lot 4c-bis : les faits viennent du système (2026-12-08)
 
-La relecture de trois feedbacks de la recette 2 a montré des contenus trompeurs affichés à côté du repère « Vérifié » : une action hors CV affirmait que « LLM » n'était qu'en liste de compétences alors que quatre lignes de projet le citent ; une reformulation retirait « Application IA générative », mot-clé de l'offre ; la même reformulation apparaissait deux fois ; la coupe par longueur vidait la section 2 sous le message « Aucun point à améliorer vérifiable » ; des artefacts d'extraction (`(cid:127)`, « fi » pour « → ») s'affichaient dans « Avant ». Principe retenu, celui du reste du projet : **les faits viennent du système, les conseils du LLM.**
+La relecture de trois feedbacks de la recette 2 a montré des contenus trompeurs affichés à côté du repère « Vérifié » : une action hors CV affirmait qu'un mot-clé n'était qu'en liste de compétences alors qu'un projet le cite ; une reformulation retirait un mot-clé de l'offre présent dans le CV ; la même reformulation apparaissait deux fois ; la coupe par longueur vidait la section 2 sous le message « Aucun point à améliorer vérifiable » ; des artefacts d'extraction (`(cid:127)`, « fi » pour « → ») s'affichaient dans « Avant ». Principe retenu, celui du reste du projet : **les faits viennent du système, les conseils du LLM.**
 
 ### Ce qui change
 
@@ -493,13 +484,11 @@ La relecture de trois feedbacks de la recette 2 a montré des contenus trompeurs
 2. **`KEYWORD_DROPPED`** (`verify_rewrite`) : un « après » ne peut pas retirer un mot-clé de l'offre présent dans son « avant ». Consigne ajoutée au prompt. Test : « AI Engineer — IA générative » → « AI Engineer » est bloqué ; l'ordre inversé passe.
 3. **Doublons** : une reformulation de la section 2 identique à celle du conseil prioritaire (même texte « après », ou mêmes lignes et mêmes mots) est retirée de la section 2.
 4. **Coupe par longueur** : ordre de conservation conseil prioritaire > premier point fort > actions hors CV > reformulations vérifiées > points forts suivants > structure (`_next_cut`). Le conseil n'est jamais coupé. « N éléments non affichés (limite de longueur) » s'affiche, dans la section 2 si elle est vide, sinon en pied de page ; « Aucun point à améliorer vérifiable » ne s'affiche que si le vérificateur a retiré des suggestions. La demande de régénération rappelle la limite de 200 mots. Le plafond de 4 points à améliorer coupe dans l'ordre structure, reformulations, hors CV.
-5. **Artefacts d'extraction**, corrigés à l'extraction (`src/core/pdf_glyphs.py`, `_repair_page_chars`) : les polices standard non incorporées Symbol et ZapfDingbats sont redécodées avec leur encodage intégré (« ﬁ » → « → », `(cid:222)` → « ⇒ », « 3 » → « ✓ »…), et les codes WinAnsi inutilisés (`(cid:127)`) deviennent « • », comme le prévoit la spécification PDF (annexe D). Tables générées une fois depuis `reportlab.pdfbase.rl_codecs` (ReportLab reste une dépendance de développement). Le score en profite : les puces de cv_v6 sont de nouveau reconnues comme puces. Filet à l'affichage : `(cid:N)` et glyphes d'usage privé retirés de « Avant ». Test : PDF ReportLab en Helvetica avec « • » et « → » (`tests/test_pdf_glyphs.py`). Seuls `cv_v6.pdf` et `cv_original.pdf` contenaient ces artefacts ; aucun CV du corpus de mesure du score, donc l'AUC du jeu FR ne change pas.
-
-Tests : 605 verts (35 de plus), `make lint` vert.
+5. **Artefacts d'extraction**, corrigés à l'extraction (`src/core/pdf_glyphs.py`, `_repair_page_chars`) : les polices standard non incorporées Symbol et ZapfDingbats sont redécodées avec leur encodage intégré (« ﬁ » → « → », `(cid:222)` → « ⇒ », « 3 » → « ✓ »…), et les codes WinAnsi inutilisés (`(cid:127)`) deviennent « • », comme le prévoit la spécification PDF (annexe D). Tables générées une fois depuis `reportlab.pdfbase.rl_codecs` (ReportLab reste une dépendance de développement). Le score en profite : les puces de ces PDF sont de nouveau reconnues comme puces. Filet à l'affichage : `(cid:N)` et glyphes d'usage privé retirés de « Avant ». Test : PDF ReportLab en Helvetica avec « • » et « → » (`tests/test_pdf_glyphs.py`). Aucun CV du corpus de mesure du score ne contient ces artefacts, donc l'AUC du jeu FR ne change pas.
 
 ### Recette 3 (mêmes 14 feedbacks), comparée
 
-20 appels, 0,603 $ au total. Résultats dans `benchmarks/private/results/recette_4c/` (recette 2 gardée dans `recette_4c_run2/`).
+20 appels, 0,603 $ au total.
 
 | # | Critère | Recette 1 | Recette 2 | Recette 3 | Statut |
 |---|---|---|---|---|---|
@@ -527,24 +516,24 @@ Un passage par cas : la hausse de r (4 → 6 régénérations) est dans la varia
 
 | Cas | Défaut relevé en recette 2 | Recette 3 |
 |---|---|---|
-| cv_v6 × aiko | Action hors CV : « LLM … qu'en liste de compétences ou en profil » (faux) | Corrigé : constat écrit par le système, faits vrais par construction. LLM n'est plus dans cet élément ; le cas est couvert par un test (« « LLM » : présent en projet et dans le profil ») |
-| cv_v6 × aiko | « Application IA générative » retiré par une reformulation | Corrigé : règle `KEYWORD_DROPPED` + consigne ; aucun retrait de mot-clé |
-| cv_v6 × aiko | `(cid:127)` et « fi » affichés dans « Avant » | Corrigé à l'extraction : « • » et « → » |
+| CV hors corpus | Action hors CV : un mot-clé pratiqué en projet, dit présent seulement en liste de compétences (faux) | Corrigé : constat écrit par le système, faits vrais par construction ; cas couvert par un test sur la fixture |
+| CV hors corpus | Mot-clé de l'offre retiré par une reformulation | Corrigé : règle `KEYWORD_DROPPED` + consigne ; aucun retrait de mot-clé |
+| CV hors corpus | `(cid:127)` et « fi » affichés dans « Avant » | Corrigé à l'extraction : « • » et « → » |
 | synth_fr_cuisinier | Même reformulation affichée deux fois | Corrigé (5 doublons retirés sur la recette) |
 | synth_fr_cuisinier | Suppression de « cuisine française » (compétence cachée) | Plus proposée ; la reformulation est un réordonnancement |
 | synth_reconversion_fr | Section 2 vide, « Aucun point à améliorer vérifiable » trompeur | Corrigé : nouvel ordre de coupe et message de longueur (test) ; sur ce passage, rien n'a été coupé |
 
 ### Défauts qui restent (vus sur les trois cas)
 
-1. **Points forts** : 2 feedbacks sans point fort (dont synth_reconversion_fr : 3 retirés pour `STRENGTH_UNSUPPORTED` / `JD_KEYWORD_ABSENT`). C'est la réparation déterministe des citations, notée en dette technique.
-2. **« Avant » fragmentaire** : le conseil de cv_v6 s'arrête encore au milieu d'une phrase (« maîtrise des coûts d'API, »), et « Après » aussi. L'ajustement 7 (citer toutes les lignes d'une phrase) reste une consigne, pas une règle.
-3. **Faits au mot près** : « « développement » : seulement dans le profil » pour une reconversion dont les projets montrent du développement avec d'autres mots (« Application web en React et Node.js »). Vrai sur le mot, trompeur sur la capacité. Le tableau de couverture (dette technique) devra choisir ses mots-clés.
+1. **Points forts** : 2 feedbacks sans point fort (dont synth_reconversion_fr : 3 retirés pour `STRENGTH_UNSUPPORTED` / `JD_KEYWORD_ABSENT`). Piste : réparer les citations de façon déterministe.
+2. **« Avant » fragmentaire** : une citation s'arrête encore parfois au milieu d'une phrase (exemple fictif : « suivi des délais de livraison, »), et « Après » aussi. L'ajustement 7 (citer toutes les lignes d'une phrase) reste une consigne, pas une règle.
+3. **Faits au mot près** : « « développement » : seulement dans le profil » pour une reconversion dont les projets montrent du développement avec d'autres mots (« Application web en React et Node.js »). Vrai sur le mot, trompeur sur la capacité. Un futur tableau de couverture de l'offre devra choisir ses mots-clés.
 4. **Variantes répétées dans les faits** : « indienne », « indiens », « pakistanaise », « pakistanais » listés séparément.
-5. **Phrase orpheline après retrait** : chez cv_v6, la première phrase d'un élément structure (« … outils vus uniquement en formation … ») est retirée par `strip_presence_claims` ; la seconde (« Regrouper ou signaler ce qui est issu de projets réels… ») reste, sans contexte.
+5. **Phrase orpheline après retrait** : quand `strip_presence_claims` retire la première phrase d'un élément structure (exemple fictif : « L'outil X n'apparaît qu'en formation. »), la suivante (« Regrouper ces éléments. ») reste, sans contexte.
 6. **Action hors CV qui pousse à écrire dans le CV** : cuisinier, « Mentionne explicitement le travail en brigade ou en équipe dans tes descriptions de poste ». Non vérifiable par construction.
 
-### Corrections avant déploiement (après validation de la recette 3)
+### Corrections après la recette 3
 
-- **Défaut 3** (faits au mot près) : la formulation porte désormais sur le mot (« le mot « développement » n'apparaît que dans le profil »), sans rien dire de la capacité. Le choix des mots-clés reste au lot 4d (tableau de couverture).
+- **Défaut 3** (faits au mot près) : la formulation porte désormais sur le mot (« le mot « développement » n'apparaît que dans le profil »), sans rien dire de la capacité. Le choix des mots-clés reste à faire (tableau de couverture).
 - **Défaut 4** (variantes répétées) : corrigé, les mots-clés de même racine forment un seul constat.
-- Défauts 1, 2, 5 et 6 : lot 4d, non commencé. Aucun n'amène l'utilisateur à écrire quelque chose de faux.
+- Défauts 1, 2, 5 et 6 : connus, non corrigés. Aucun n'amène l'utilisateur à écrire quelque chose de faux.
