@@ -547,4 +547,4 @@ Un passage par cas : la hausse de r (4 → 6 régénérations) est dans la varia
 
 - **Défaut 3** (faits au mot près) : la formulation porte désormais sur le mot (« le mot « développement » n'apparaît que dans le profil »), sans rien dire de la capacité. Le choix des mots-clés reste au lot 4d (tableau de couverture).
 - **Défaut 4** (variantes répétées) : corrigé, les mots-clés de même racine forment un seul constat.
-- Défauts 1, 2, 5 et 6 : lot 4d (dette technique de `CLAUDE.md`). Aucun n'amène l'utilisateur à écrire quelque chose de faux.
+- Défauts 1, 2, 5 et 6 : lot 4d, non commencé. Aucun n'amène l'utilisateur à écrire quelque chose de faux.

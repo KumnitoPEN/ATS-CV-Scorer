@@ -408,5 +408,3 @@ Sans `--force` (`python -m src.services.lexicon_builder`), le builder renvoie le
 - **Feedback** : le vérificateur ne laisse passer que réordonnancements et suppressions, et ne détecte pas deux mots d'un même poste recombinés en fausse affirmation ; « Avant » s'arrête parfois au milieu d'une phrase.
 - **Lexiques ESCO** figés au 10 juin 2026 : une régénération (décembre 2026) ajoute environ 420 compétences et 30 métiers, dont certains mal classés (« food storage » rangé en ML). À mesurer avec `benchmark_sectoriel` avant de l'intégrer.
 - **Vision** désactivée faute de masquage des coordonnées sur l'image ; l'API REST n'est pas déployée.
-
-Liste complète, avec impact et effort : section « Dette technique résiduelle » de [`CLAUDE.md`](CLAUDE.md).

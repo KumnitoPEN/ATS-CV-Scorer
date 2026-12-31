@@ -261,7 +261,7 @@ Le cache d'une heure rend gratuites les recherches répétées (même intitulés
 
 1. **Règle adaptative** : on élargit si au moins une source a renvoyé moins de 30 offres (vers cette source), **ou** si, après un premier `score_many` sur les offres des intitulés du CV, moins de `EXPANSION_MIN_STRONG_MATCHES` (10, réglable) sont des correspondances fortes (≥ `MATCH_SCORE_GOOD`) : alors vers toutes les sources qui ont répondu. Une source en erreur ou hors quota n'est jamais élargie. Chaque offre n'est scorée qu'une fois (deux lots). `QUERY_EXPANSION_MODE=always` reste disponible.
 2. **Un intitulé anglais garanti** pour l'informatique et le numérique : `english_anchor(profile)`, le titre du profil s'il est anglais, sinon son premier alias anglais (« Machine Learning Engineer », « DevOps engineer », « web developer »), occupe la dernière place, sauf si un intitulé du CV est déjà celui-là (« Data Analyst »). Les autres places restent au français. Lecture retenue : « AI Engineer » est anglais mais n'est pas l'intitulé courant du profil ; « Machine Learning Engineer » est ajouté.
-3. **« Data Engineer » → data scientist** : dans la dette du lot détection (`CLAUDE.md`), avec « Chargé de mission RSE » → chargé de mission RH.
+3. **« Data Engineer » → data scientist** : à traiter avec la détection du métier (« Limites connues » du README), avec « Chargé de mission RSE » → chargé de mission RH.
 
 ## Mesure (cas concernés, variante adaptative, cache vidé, 13 appels Adzuna)
 

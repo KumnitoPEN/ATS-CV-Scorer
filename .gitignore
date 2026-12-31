@@ -26,3 +26,6 @@ benchmarks/private/
 # par scripts/embed_fonts.py : jamais suivies par git (quota de stockage du Space).
 assets/fonts/src/
 .claude/settings.local.json
+# Notes de travail locales, jamais publiées
+CLAUDE.local.md
+/notes/
